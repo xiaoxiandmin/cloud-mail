@@ -34,6 +34,7 @@
       <div class="title" id="theme-label">{{$t('themeStyle')}}</div>
       <ThemeSelector/>
     </div>
+    <WallpaperSetting/>
     <div class="preference-item">
       <div class="title">{{$t('noticeTitle')}}</div>
       <div class="language-row setting-row">
@@ -72,6 +73,7 @@ import {useI18n} from "vue-i18n";
 import {useSettingStore} from "@/store/setting.js";
 import {useUiStore} from "@/store/ui.js";
 import ThemeSelector from "@/components/theme-selector/index.vue";
+import WallpaperSetting from "@/components/wallpaper-setting/index.vue";
 
 const { t } = useI18n()
 const settingStore = useSettingStore()

@@ -1,0 +1,101 @@
+/*
+ * 每用户个性化壁纸：仅当 html 带 .has-wallpaper 时生效（用户在个人设置填了图床链接）。
+ * 做法是把 Element Plus 与项目自定义的背景变量改成半透明版本，
+ * 文字/图标/按钮颜色不动；--wp-* 变量由 wallpaper.js 按用户设置注入。
+ */
+
+html.has-wallpaper body {
+    background-image: var(--wp-image);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+
+html.has-wallpaper {
+    --el-bg-color: rgb(255 255 255 / var(--wp-opacity));
+    --el-bg-color-page: rgb(242 243 245 / var(--wp-opacity));
+    --el-bg-color-overlay: rgb(255 255 255 / var(--wp-overlay-opacity));
+    --el-card-bg-color: rgb(255 255 255 / var(--wp-opacity));
+    --el-fill-color-blank: rgb(255 255 255 / var(--wp-input-opacity));
+    --el-fill-color: rgb(240 242 245 / var(--wp-input-opacity));
+    --el-fill-color-light: rgb(245 247 250 / var(--wp-opacity));
+    --el-fill-color-lighter: rgb(250 250 250 / var(--wp-opacity));
+    --el-fill-color-extra-light: rgb(250 252 255 / var(--wp-opacity));
+    --el-fill-color-dark: rgb(235 237 240 / var(--wp-input-opacity));
+    --el-fill-color-darker: rgb(230 232 235 / var(--wp-input-opacity));
+    --el-table-bg-color: transparent;
+    --el-table-tr-bg-color: transparent;
+    --el-table-header-bg-color: rgb(255 255 255 / calc(var(--wp-opacity) * 0.6));
+    --el-table-row-hover-bg-color: rgb(255 255 255 / 0.35);
+    --el-menu-bg-color: transparent;
+    --el-mask-color: rgb(255 255 255 / 0.35);
+    --el-mask-color-extra-light: rgb(255 255 255 / 0.2);
+
+    --extra-light-fill: rgb(250 252 255 / var(--wp-opacity));
+    --settings-page-background: rgb(250 251 252 / var(--wp-opacity));
+    --light-ill: rgb(245 247 250 / var(--wp-opacity));
+    --base-fill: rgb(240 242 245 / var(--wp-opacity));
+    --loadding-background: rgb(255 255 255 / var(--wp-overlay-opacity));
+    --email-hover-background: rgb(255 255 255 / 0.35);
+    --email-right-click-background: rgb(253 246 236 / var(--wp-overlay-opacity));
+    --choose-account-background: rgb(217 236 255 / var(--wp-overlay-opacity));
+    --aside-backgound: rgb(25 26 35 / var(--wp-aside-opacity));
+    --aside-menu-active-background: rgb(255 255 255 / 0.18);
+}
+
+html.dark.has-wallpaper {
+    --el-bg-color: rgb(20 20 20 / var(--wp-opacity));
+    --el-bg-color-page: rgb(10 10 10 / var(--wp-opacity));
+    --el-bg-color-overlay: rgb(29 30 31 / var(--wp-overlay-opacity));
+    --el-card-bg-color: rgb(29 30 31 / var(--wp-opacity));
+    --el-fill-color-blank: rgb(20 20 20 / var(--wp-input-opacity));
+    --el-fill-color: rgb(48 48 48 / var(--wp-input-opacity));
+    --el-fill-color-light: rgb(38 39 39 / var(--wp-opacity));
+    --el-fill-color-lighter: rgb(29 29 29 / var(--wp-opacity));
+    --el-fill-color-extra-light: rgb(25 25 25 / var(--wp-opacity));
+    --el-fill-color-dark: rgb(57 57 58 / var(--wp-input-opacity));
+    --el-fill-color-darker: rgb(66 66 67 / var(--wp-input-opacity));
+    --el-table-header-bg-color: rgb(20 20 20 / calc(var(--wp-opacity) * 0.6));
+    --el-table-row-hover-bg-color: rgb(255 255 255 / 0.12);
+    --el-mask-color: rgb(0 0 0 / 0.45);
+    --el-mask-color-extra-light: rgb(0 0 0 / 0.3);
+
+    --extra-light-fill: rgb(25 25 25 / var(--wp-opacity));
+    --settings-page-background: rgb(25 25 25 / var(--wp-opacity));
+    --light-ill: rgb(38 39 39 / var(--wp-opacity));
+    --base-fill: rgb(48 48 48 / var(--wp-opacity));
+    --loadding-background: rgb(0 0 0 / var(--wp-overlay-opacity));
+    --email-hover-background: rgb(255 255 255 / 0.12);
+    --email-right-click-background: rgb(255 255 255 / 0.12);
+    --choose-account-background: rgb(57 57 58 / var(--wp-overlay-opacity));
+    --aside-backgound: rgb(20 20 20 / var(--wp-aside-opacity));
+    --aside-menu-active-background: rgb(255 255 255 / 0.14);
+}
+
+/* 主区域不再叠一层底色，避免与各页面面板双层叠加变浑浊，壁纸直接透出。 */
+html.has-wallpaper .main-container {
+    background: transparent;
+}
+
+/* 毛玻璃模糊：侧边栏、顶栏与各类浮层。主内容区不加 backdrop-filter，
+   避免它成为 fixed 后代的包含块而破坏移动端布局。 */
+html.has-wallpaper .el-aside,
+html.has-wallpaper .el-header,
+html.has-wallpaper .el-dialog,
+html.has-wallpaper .el-drawer,
+html.has-wallpaper .el-message-box,
+html.has-wallpaper .el-popper,
+html.has-wallpaper .el-notification,
+html.has-wallpaper .el-card {
+    backdrop-filter: blur(14px) saturate(1.2);
+    -webkit-backdrop-filter: blur(14px) saturate(1.2);
+}
+
+/* 编辑器等第三方浮层保持可读 */
+html.has-wallpaper .tox .tox-dialog,
+html.has-wallpaper .tox .tox-menu {
+    background-color: var(--el-bg-color-overlay) !important;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+}

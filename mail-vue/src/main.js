@@ -4,6 +4,8 @@ import {createApp, watch} from 'vue';
 import App from './App.vue';
 import router from './router';
 import './style.css';
+import './wallpaper/wallpaper.css';
+import {initWallpaperGuard} from '@/wallpaper/wallpaper.js';
 import { init } from '@/init/init.js';
 import { createPinia } from 'pinia';
 import piniaPersistedState from 'pinia-plugin-persistedstate';
@@ -15,6 +17,7 @@ import i18n from "@/i18n/index.js";
 const app = createApp(App).use(pinia)
 await init()
 watch(() => useAccountStore().currentAccountId, () => useEmailStore().clearDetails(), {flush: 'sync'})
+initWallpaperGuard(router)
 app.use(router).use(i18n).directive('perm',perm)
 app.config.devtools = true;
 

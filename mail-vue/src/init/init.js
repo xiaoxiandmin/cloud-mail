@@ -7,6 +7,7 @@ import {permsToRouter} from "@/perm/perm.js";
 import router from "@/router";
 import {websiteConfig} from "@/request/setting.js";
 import i18n from "@/i18n/index.js";
+import {loadWallpaper} from "@/wallpaper/wallpaper.js";
 
 export async function init() {
     document.title = '\u200B'
@@ -32,6 +33,8 @@ export async function init() {
 }
 
 export async function initUser() {
+    // 个性化壁纸：不阻塞登录流程，失败时保持默认空白界面。
+    loadWallpaper()
     const emailStore = useEmailStore()
     const accountStore = useAccountStore()
     emailStore.folders = []
