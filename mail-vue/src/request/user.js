@@ -17,6 +17,10 @@ export function userSetType(params) {
     return http.put('/user/setType', params)
 }
 
+export function userSetLimit(params) {
+    return http.put('/user/setLimit', params)
+}
+
 
 export function userDelete(userIds) {
     return http.delete('/user/delete', {params:{userIds: userIds + ''}})

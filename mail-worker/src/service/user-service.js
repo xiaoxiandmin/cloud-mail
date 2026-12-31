@@ -23,6 +23,7 @@ import {oauth} from "../entity/oauth";
 import oauthService from "./oauth-service";
 import settingService from './setting-service';
 import starService from './star-service';
+import userLimitService from './user-limit-service';
 import userContext from '../security/user-context';
 
 const userService = {
@@ -264,6 +265,7 @@ const userService = {
 		const delReceiveMap = Object.fromEntries(delEmailCounts.map(item => [item.userId, item.count]));
 		const delSendMap = Object.fromEntries(delSendCounts.map(item => [item.userId, item.count]));
 		const delAccountMap = Object.fromEntries(delAccountCounts.map(item => [item.userId, item.count]));
+		const limitMap = await userLimitService.getMany(c, userIds);
 
 		for (const user of list) {
 
@@ -296,6 +298,7 @@ const userService = {
 			}
 
 			user.sendAction = sendAction;
+			user.limit = limitMap[userId] || { sendEnabled: null, accountLimit: null };
 		}
 
 		return { list, total };

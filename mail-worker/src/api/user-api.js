@@ -3,6 +3,7 @@ import userService from '../service/user-service';
 import result from '../model/result';
 import userContext from '../security/user-context';
 import accountService from '../service/account-service';
+import userLimitService from '../service/user-limit-service';
 
 app.delete('/user/delete', async (c) => {
 	await userService.physicsDelete(c, c.req.query());
@@ -55,3 +56,9 @@ app.delete('/user/deleteAccount', async (c) => {
 });
 
 
+
+// 管理员按用户设置发送开关与邮箱上限（服务层校验管理员本人）。
+app.put('/user/setLimit', async (c) => {
+	const data = await userLimitService.set(c, c.get('user'), await c.req.json());
+	return c.json(result.ok(data));
+});

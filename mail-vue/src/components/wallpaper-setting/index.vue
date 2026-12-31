@@ -1,25 +1,20 @@
 <template>
   <div class="wallpaper-setting">
     <div class="title">{{ $t('wallpaperTitle') }}</div>
-    <div class="desc">{{ $t('wallpaperDesc') }}</div>
-    <el-input
-        v-model="form.url"
-        class="url-input"
-        clearable
-        :placeholder="$t('wallpaperUrlPlaceholder')"
-        @keyup.enter="save"
-    />
+    <div class="field">
+      <span class="field-label">{{ $t('wallpaperPc') }}</span>
+      <el-input v-model="form.urlPc" class="url-input" clearable placeholder="" @keyup.enter="save"/>
+      <img v-if="previewPc" class="preview" :src="previewPc" alt="" referrerpolicy="no-referrer"
+           @load="previewError = false" @error="previewError = true"/>
+    </div>
+    <div class="field">
+      <span class="field-label">{{ $t('wallpaperMobile') }}</span>
+      <el-input v-model="form.urlMobile" class="url-input" clearable placeholder="" @keyup.enter="save"/>
+      <img v-if="previewMobile" class="preview preview-mobile" :src="previewMobile" alt="" referrerpolicy="no-referrer"
+           @load="previewError = false" @error="previewError = true"/>
+    </div>
     <div v-if="urlInvalid" class="hint error">{{ $t('wallpaperUrlInvalid') }}</div>
     <div v-else-if="previewError" class="hint error">{{ $t('wallpaperPreviewFail') }}</div>
-    <img
-        v-if="previewUrl"
-        class="preview"
-        :src="previewUrl"
-        alt=""
-        referrerpolicy="no-referrer"
-        @load="previewError = false"
-        @error="previewError = true"
-    />
     <div class="slider-row">
       <span class="slider-label">{{ $t('wallpaperOpacity') }}</span>
       <el-slider v-model="form.opacity" :min="0" :max="100" :step="1" class="slider"/>
@@ -27,7 +22,7 @@
     </div>
     <div class="actions">
       <el-button type="primary" :loading="saving" :disabled="urlInvalid" @click="save">{{ $t('save') }}</el-button>
-      <el-button :loading="clearing" :disabled="!saved.url && !form.url" @click="clear">{{ $t('wallpaperClear') }}</el-button>
+      <el-button :loading="clearing" :disabled="clearDisabled" @click="clear">{{ $t('wallpaperClear') }}</el-button>
     </div>
   </div>
 </template>
@@ -46,35 +41,38 @@ import {
 
 const {t} = useI18n()
 
-const form = reactive({url: '', opacity: WALLPAPER_DEFAULT_OPACITY})
+const form = reactive({urlPc: '', urlMobile: '', opacity: WALLPAPER_DEFAULT_OPACITY})
 // 已保存到账号的设置；离开页面时用它恢复，丢弃未保存的预览。
-const saved = reactive({url: '', opacity: WALLPAPER_DEFAULT_OPACITY})
+const saved = reactive({urlPc: '', urlMobile: '', opacity: WALLPAPER_DEFAULT_OPACITY})
 const saving = ref(false)
 const clearing = ref(false)
 const previewError = ref(false)
 let loaded = false
 
-const trimmedUrl = computed(() => form.url.trim())
-const urlInvalid = computed(() => !!trimmedUrl.value && !isValidWallpaperUrl(trimmedUrl.value))
-const previewUrl = computed(() => isValidWallpaperUrl(trimmedUrl.value) ? trimmedUrl.value : '')
+const trimmedPc = computed(() => form.urlPc.trim())
+const trimmedMobile = computed(() => form.urlMobile.trim())
+const urlInvalid = computed(() =>
+  (!!trimmedPc.value && !isValidWallpaperUrl(trimmedPc.value)) ||
+  (!!trimmedMobile.value && !isValidWallpaperUrl(trimmedMobile.value)))
+const previewPc = computed(() => isValidWallpaperUrl(trimmedPc.value) ? trimmedPc.value : '')
+const previewMobile = computed(() => isValidWallpaperUrl(trimmedMobile.value) ? trimmedMobile.value : '')
+const clearDisabled = computed(() => !saved.urlPc && !saved.urlMobile && !form.urlPc && !form.urlMobile)
 
 // 实时预览：链接合法时立即应用到整个界面，清空时恢复默认；不合法时保持原样不破坏界面。
-watch([() => form.url, () => form.opacity], () => {
-  if (!loaded) return
+watch([() => form.urlPc, () => form.urlMobile, () => form.opacity], () => {
+  if (!loaded || urlInvalid.value) return
   previewError.value = false
-  if (!trimmedUrl.value) {
-    clearWallpaper()
-  } else if (isValidWallpaperUrl(trimmedUrl.value)) {
-    applyWallpaper({url: trimmedUrl.value, opacity: form.opacity})
-  }
+  applyWallpaper({urlPc: trimmedPc.value, urlMobile: trimmedMobile.value, opacity: form.opacity})
 })
 
 onMounted(async () => {
   try {
     const data = await getWallpaper()
-    saved.url = data?.url || ''
+    saved.urlPc = data?.urlPc || data?.url || ''
+    saved.urlMobile = data?.urlMobile || ''
     saved.opacity = normalizeOpacity(data?.opacity)
-    form.url = saved.url
+    form.urlPc = saved.urlPc
+    form.urlMobile = saved.urlMobile
     form.opacity = saved.opacity
   } catch (e) {
     // 读取失败保持默认空白，不打扰用户。
@@ -84,17 +82,19 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
-  applyWallpaper({url: saved.url, opacity: saved.opacity})
+  applyWallpaper({urlPc: saved.urlPc, urlMobile: saved.urlMobile, opacity: saved.opacity})
 })
 
 async function save() {
   if (saving.value || urlInvalid.value) return
   saving.value = true
   try {
-    const data = await setWallpaper({url: trimmedUrl.value, opacity: form.opacity})
-    saved.url = data?.url || ''
+    const data = await setWallpaper({urlPc: trimmedPc.value, urlMobile: trimmedMobile.value, opacity: form.opacity})
+    saved.urlPc = data?.urlPc || ''
+    saved.urlMobile = data?.urlMobile || ''
     saved.opacity = normalizeOpacity(data?.opacity)
-    form.url = saved.url
+    form.urlPc = saved.urlPc
+    form.urlMobile = saved.urlMobile
     form.opacity = saved.opacity
     applyWallpaper(saved)
     ElMessage({message: t('saveSuccessMsg'), type: 'success', plain: true})
@@ -109,10 +109,12 @@ async function clear() {
   if (clearing.value) return
   clearing.value = true
   try {
-    await setWallpaper({url: '', opacity: WALLPAPER_DEFAULT_OPACITY})
-    saved.url = ''
+    await setWallpaper({urlPc: '', urlMobile: '', opacity: WALLPAPER_DEFAULT_OPACITY})
+    saved.urlPc = ''
+    saved.urlMobile = ''
     saved.opacity = WALLPAPER_DEFAULT_OPACITY
-    form.url = ''
+    form.urlPc = ''
+    form.urlMobile = ''
     form.opacity = WALLPAPER_DEFAULT_OPACITY
     clearWallpaper()
     ElMessage({message: t('saveSuccessMsg'), type: 'success', plain: true})
@@ -139,9 +141,17 @@ async function clear() {
     font-weight: bold;
   }
 
-  .desc {
-    font-size: 14px;
-    color: var(--regular-text-color);
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+
+    .field-label {
+      font-size: 14px;
+      font-weight: bold;
+    }
   }
 
   .url-input {
@@ -159,6 +169,11 @@ async function clear() {
   .preview {
     width: 100%;
     max-height: 180px;
+
+    &.preview-mobile {
+      max-width: 200px;
+      aspect-ratio: 9 / 16;
+    }
     object-fit: cover;
     border-radius: 8px;
     border: 1px solid var(--el-border-color);

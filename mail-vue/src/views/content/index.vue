@@ -32,6 +32,11 @@
         <div class="email-title">
           {{ email.subject }}
         </div>
+        <div v-if="verificationCode" class="code-row">
+          <button type="button" class="code-tag" :title="t('copyCode')" @click="copyCode(verificationCode)">
+            [{{ t('codeLabel') }}{{ verificationCode }}]
+          </button>
+        </div>
         <div class="content">
           <div class="email-info">
             <div class="address-meta">
@@ -127,6 +132,7 @@ import {allEmailDelete} from "@/request/all-email.js";
 import {useUiStore} from "@/store/ui.js";
 import {useI18n} from "vue-i18n";
 import {EmailUnreadEnum} from "@/enums/email-enum.js";
+import {mailVerificationCode} from '@/utils/verification-code.js'
 const { t } = useI18n()
 
 const uiStore = useUiStore();
@@ -154,6 +160,17 @@ const email = computed(() => {
   const { content, text, attList } = detail.value
   return { ...detail.value, ...summary.value, content, text, attList }
 })
+
+const verificationCode = computed(() => mailVerificationCode(email.value))
+
+async function copyCode(code) {
+  try {
+    await navigator.clipboard.writeText(code)
+    ElMessage({message: t('copySuccessMsg'), type: 'success', plain: true})
+  } catch (err) {
+    ElMessage({message: t('copyFailMsg'), type: 'error', plain: true})
+  }
+}
 
 onMounted(async () => {
   if (sendNameRef.value) {
@@ -387,6 +404,17 @@ function handleDelete() {
     font-size: 20px;
     font-weight: bold;
     margin-bottom: 10px;
+  }
+
+  .code-row {
+    margin-bottom: 10px;
+
+    .code-tag {
+      font-size: 14px;
+      color: var(--el-color-primary);
+      cursor: pointer;
+      padding: 0;
+    }
   }
 
   .htm-scrollbar {

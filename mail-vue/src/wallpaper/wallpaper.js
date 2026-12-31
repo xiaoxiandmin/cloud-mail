@@ -25,10 +25,37 @@ export function normalizeOpacity(opacity) {
     return Math.min(100, Math.max(0, Math.round(value)));
 }
 
+// 手机端判定与项目移动端布局断点一致；窗口尺寸跨过断点时自动切换壁纸。
+const MOBILE_QUERY = '(max-width: 767px)';
+let currentSetting = null;
+let mediaListenerBound = false;
+
+export function isMobileViewport() {
+    return typeof window !== 'undefined' && window.matchMedia(MOBILE_QUERY).matches;
+}
+
+// 按设备选图：旧数据只有 url 时视为 PC 端；某端未设置则该端空白，不拿另一端顶替。
+export function pickWallpaperUrl(setting, mobile = isMobileViewport()) {
+    const urlPc = typeof setting?.urlPc === 'string' ? setting.urlPc.trim()
+        : (typeof setting?.url === 'string' ? setting.url.trim() : '');
+    const urlMobile = typeof setting?.urlMobile === 'string' ? setting.urlMobile.trim() : '';
+    return mobile ? urlMobile : urlPc;
+}
+
+function bindMediaListener() {
+    if (mediaListenerBound || typeof window === 'undefined') return;
+    mediaListenerBound = true;
+    window.matchMedia(MOBILE_QUERY).addEventListener?.('change', () => {
+        if (currentSetting) applyWallpaper(currentSetting);
+    });
+}
+
 export function applyWallpaper(setting) {
-    const url = typeof setting?.url === 'string' ? setting.url.trim() : '';
+    currentSetting = setting || null;
+    bindMediaListener();
+    const url = pickWallpaperUrl(setting);
     if (!isValidWallpaperUrl(url)) {
-        clearWallpaper();
+        clearWallpaper(true);
         return false;
     }
     const opacity = normalizeOpacity(setting?.opacity) / 100;
@@ -37,15 +64,16 @@ export function applyWallpaper(setting) {
     root.style.setProperty('--wp-image', `url(${JSON.stringify(url)})`);
     root.style.setProperty('--wp-opacity', String(opacity));
     // 弹窗/下拉/输入框比主面板稍不透明，保证可读性。
-    root.style.setProperty('--wp-overlay-opacity', String(Math.min(1, opacity + 0.35)));
-    root.style.setProperty('--wp-input-opacity', String(Math.min(1, opacity + 0.2)));
-    // 侧边栏是深色底，保底不透明度避免白字看不清。
-    root.style.setProperty('--wp-aside-opacity', String(Math.max(0.45, opacity)));
+    root.style.setProperty('--wp-overlay-opacity', String(Math.min(1, opacity + 0.18)));
+    root.style.setProperty('--wp-input-opacity', String(Math.min(1, opacity + 0.08)));
+    // 侧边栏与主面板同一不透明度，不再保底，避免壁纸被深色底挡住。
+    root.style.setProperty('--wp-aside-opacity', String(opacity));
     root.classList.add('has-wallpaper');
     return true;
 }
 
-export function clearWallpaper() {
+export function clearWallpaper(keepSetting = false) {
+    if (!keepSetting) currentSetting = null;
     const root = document.documentElement;
     root.classList.remove('has-wallpaper');
     for (const name of ['--wp-image', '--wp-opacity', '--wp-overlay-opacity', '--wp-input-opacity', '--wp-aside-opacity']) {
@@ -61,7 +89,7 @@ export async function loadWallpaper() {
     } catch (e) {
         // 加载失败不影响正常使用，退回默认空白界面。
         clearWallpaper();
-        return {url: '', opacity: WALLPAPER_DEFAULT_OPACITY};
+        return {url: '', urlPc: '', urlMobile: '', opacity: WALLPAPER_DEFAULT_OPACITY};
     }
 }
 

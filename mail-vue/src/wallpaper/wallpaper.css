@@ -4,6 +4,12 @@
  * 文字/图标/按钮颜色不动；--wp-* 变量由 wallpaper.js 按用户设置注入。
  */
 
+html.has-wallpaper,
+html.has-wallpaper body {
+    /* 去掉 html/body 自带底色层，只留壁纸本身，避免多叠一层变浑浊。 */
+    background-color: transparent;
+}
+
 html.has-wallpaper body {
     background-image: var(--wp-image);
     background-size: cover;
@@ -39,7 +45,7 @@ html.has-wallpaper {
     --loadding-background: rgb(255 255 255 / var(--wp-overlay-opacity));
     --email-hover-background: rgb(255 255 255 / 0.35);
     --email-right-click-background: rgb(253 246 236 / var(--wp-overlay-opacity));
-    --choose-account-background: rgb(217 236 255 / var(--wp-overlay-opacity));
+    --choose-account-background: rgb(24 144 255 / 0.16);
     --aside-backgound: rgb(25 26 35 / var(--wp-aside-opacity));
     --aside-menu-active-background: rgb(255 255 255 / 0.18);
 }
@@ -68,7 +74,7 @@ html.dark.has-wallpaper {
     --loadding-background: rgb(0 0 0 / var(--wp-overlay-opacity));
     --email-hover-background: rgb(255 255 255 / 0.12);
     --email-right-click-background: rgb(255 255 255 / 0.12);
-    --choose-account-background: rgb(57 57 58 / var(--wp-overlay-opacity));
+    --choose-account-background: rgb(24 144 255 / 0.22);
     --aside-backgound: rgb(20 20 20 / var(--wp-aside-opacity));
     --aside-menu-active-background: rgb(255 255 255 / 0.14);
 }
@@ -88,8 +94,8 @@ html.has-wallpaper .el-message-box,
 html.has-wallpaper .el-popper,
 html.has-wallpaper .el-notification,
 html.has-wallpaper .el-card {
-    backdrop-filter: blur(14px) saturate(1.2);
-    -webkit-backdrop-filter: blur(14px) saturate(1.2);
+    backdrop-filter: blur(8px) saturate(1.1);
+    -webkit-backdrop-filter: blur(8px) saturate(1.1);
 }
 
 /* 编辑器等第三方浮层保持可读 */
@@ -98,4 +104,36 @@ html.has-wallpaper .tox .tox-menu {
     background-color: var(--el-bg-color-overlay) !important;
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
+}
+
+/* 内层卡片/行不再重复叠底：外层面板已按滑杆半透明，
+   内层只留一层极淡的区分色，壁纸才能透出来。 */
+html.has-wallpaper .account-box .item {
+    background-color: rgb(255 255 255 / 0.05);
+}
+html.has-wallpaper .account-box .item-choose {
+    background: var(--choose-account-background);
+}
+html.dark.has-wallpaper .account-box .item {
+    background-color: rgb(255 255 255 / 0.04);
+}
+html.dark.has-wallpaper .account-box .item-choose {
+    background: var(--choose-account-background);
+}
+html.has-wallpaper .el-card {
+    background-color: transparent;
+    box-shadow: none;
+}
+
+/* 深色模式下文字加轻微阴影，壁纸较亮时仍可读；浅色模式反之。 */
+html.dark.has-wallpaper body {
+    text-shadow: 0 1px 3px rgb(0 0 0 / 0.55);
+}
+html.has-wallpaper:not(.dark) body {
+    text-shadow: 0 1px 3px rgb(255 255 255 / 0.55);
+}
+html.has-wallpaper input,
+html.has-wallpaper textarea,
+html.has-wallpaper .el-button {
+    text-shadow: none;
 }

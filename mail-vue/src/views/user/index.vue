@@ -100,6 +100,7 @@
                   <el-dropdown-menu>
                     <el-dropdown-item @click="openSetPwd(props.row)" >{{ $t('chgPwd') }}</el-dropdown-item>
                     <el-dropdown-item @click="openSetType(props.row)" >{{ $t('perm') }}</el-dropdown-item>
+                    <el-dropdown-item @click="openSetLimit(props.row)" >{{ $t('userLimit') }}</el-dropdown-item>
                     <template v-if="props.row.type !== 0">
                       <el-dropdown-item v-if="props.row.isDel !== 1" @click="setStatus(props.row)">
                         {{ setStatusName(props.row) }}
@@ -159,6 +160,33 @@
           <el-option v-for="item in roleList" :label="item.name" :value="item.roleId" :key="item.roleId"/>
         </el-select>
         <el-button :disabled="userForm.type === 0" class="btn" :loading="settingLoading" type="primary" @click="setType"
+        >{{ $t('save') }}
+        </el-button>
+      </div>
+    </el-dialog>
+    <el-dialog class="dialog" v-model="setLimitShow" :title="$t('userLimit')">
+      <div class="dialog-box">
+        <div class="limit-row">
+          <span>{{ $t('userLimitSend') }}</span>
+          <el-select v-model="limitForm.sendMode" style="width: 170px">
+            <el-option :label="$t('followGlobal')" value="follow"/>
+            <el-option :label="$t('allowSend')" value="allow"/>
+            <el-option :label="$t('denySend')" value="deny"/>
+          </el-select>
+        </div>
+        <div class="limit-row">
+          <span>{{ $t('userLimitAccount') }}</span>
+          <el-select v-model="limitForm.accountMode" style="width: 170px">
+            <el-option :label="$t('followGlobal')" value="follow"/>
+            <el-option :label="$t('unlimited')" value="unlimited"/>
+            <el-option :label="$t('customLimit')" value="custom"/>
+          </el-select>
+        </div>
+        <div class="limit-row" v-if="limitForm.accountMode === 'custom'">
+          <span></span>
+          <el-input-number v-model="limitForm.accountLimit" :min="0" :max="100000" :step="1" style="width: 170px"/>
+        </div>
+        <el-button class="btn" :loading="settingLoading" type="primary" @click="setLimit"
         >{{ $t('save') }}
         </el-button>
       </div>
@@ -333,6 +361,14 @@
               </div>
             </template>
           </el-dropdown-item>
+          <el-dropdown-item @click="openSetLimit(rightClickUser)">
+            <template #default>
+              <div class="right-dropdown-item">
+                <icon icon="fluent:settings-16-regular" width="21" height="21" />
+                <span>{{ t('userLimit') }}</span>
+              </div>
+            </template>
+          </el-dropdown-item>
           <el-dropdown-item v-if="rightClickUser.type !== 0">
             <template #default>
               <div class="right-dropdown-item" v-if="rightClickUser.isDel !== 1" @click="setStatus(rightClickUser)" >
@@ -384,6 +420,7 @@ import {
   userSetPwd,
   userSetStatus,
   userSetType,
+  userSetLimit,
   userAdd,
   userRestSendCount,
   userRestore,
@@ -486,6 +523,8 @@ const showAdd = ref(false)
 const accountShow = ref(false)
 const addLoading = ref(false);
 const setTypeShow = ref(false)
+const setLimitShow = ref(false)
+const limitForm = reactive({userId: 0, sendMode: 'follow', accountMode: 'follow', accountLimit: 0})
 const setPwdShow = ref(false)
 const pagerCount = ref(10)
 const settingLoading = ref(false)
@@ -992,6 +1031,43 @@ function openSetType(user) {
   setTypeShow.value = true
 }
 
+function openSetLimit(user) {
+  chooseUser = user
+  const limit = user.limit || {}
+  limitForm.userId = user.userId
+  limitForm.sendMode = limit.sendEnabled === null || limit.sendEnabled === undefined ? 'follow' : (limit.sendEnabled ? 'allow' : 'deny')
+  if (limit.accountLimit === null || limit.accountLimit === undefined) {
+    limitForm.accountMode = 'follow'
+    limitForm.accountLimit = 0
+  } else if (limit.accountLimit === -1) {
+    limitForm.accountMode = 'unlimited'
+    limitForm.accountLimit = 0
+  } else {
+    limitForm.accountMode = 'custom'
+    limitForm.accountLimit = limit.accountLimit
+  }
+  setLimitShow.value = true
+}
+
+function setLimit() {
+  if (settingLoading.value) return
+  const params = {
+    userId: limitForm.userId,
+    sendEnabled: limitForm.sendMode === 'follow' ? null : limitForm.sendMode === 'allow',
+    accountLimit: limitForm.accountMode === 'follow' ? null
+      : limitForm.accountMode === 'unlimited' ? -1
+      : Math.max(0, Math.floor(limitForm.accountLimit || 0))
+  }
+  settingLoading.value = true
+  userSetLimit(params).then(data => {
+    chooseUser.limit = {sendEnabled: data.sendEnabled, accountLimit: data.accountLimit}
+    setLimitShow.value = false
+    ElMessage({message: t('saveSuccessMsg'), type: "success", plain: true})
+  }).finally(() => {
+    settingLoading.value = false
+  })
+}
+
 function openSetPwd(user) {
   userForm.userId = user.userId
   setPwdShow.value = true
@@ -1232,6 +1308,13 @@ function adjustWidth() {
 
 .dialog {
   .dialog-box {
+    .limit-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
     .el-button {
       width: 100%;
       margin-top: 15px;

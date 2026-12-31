@@ -14,6 +14,7 @@ import attService from './att-service';
 import { imageTags, renderTags } from '../utils/html-tags';
 import userService from './user-service';
 import roleService from './role-service';
+import userLimitService from './user-limit-service';
 import user from '../entity/user';
 import starService from './star-service';
 import dayjs from 'dayjs';
@@ -456,6 +457,9 @@ const emailService = {
 		if (send === settingConst.send.CLOSE) {
 			throw new BizError(t('disabledSend'), 403);
 		}
+
+		// 管理员按用户关闭发送时拦截（未设置则跟随全局与角色）。
+		await userLimitService.assertSendAllowed(c, userId);
 
 		const userRow = await userService.selectById(c, userId);
 		const roleRow = await roleService.selectById(c, userRow.type);

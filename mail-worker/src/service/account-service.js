@@ -12,6 +12,7 @@ import turnstileService from './turnstile-service';
 import roleService from './role-service';
 import { t } from '../i18n/i18n';
 import verifyRecordService from './verify-record-service';
+import userLimitService, { resolveAccountCap } from './user-limit-service';
 
 const accountService = {
 
@@ -68,17 +69,21 @@ const accountService = {
 		const userRow = await userService.selectById(c, userId);
 		const roleRow = await roleService.selectById(c, userRow.type);
 
+		// 管理员按用户设置的邮箱上限覆盖角色上限（-1 无限制、0 不能添加）；
+		// 未设置时跟随角色，管理员本人未设置时不受限。全局添加开关仍在上方优先拦截。
+		const userLimit = await userLimitService.get(c, userId);
+		const accountCap = (userRow.email === c.env.admin && userLimit.accountLimit === null)
+			? null
+			: resolveAccountCap(userLimit, roleRow.accountCount);
+		if (accountCap !== null) {
+			const userAccountCount = await accountService.countUserAccount(c, userId)
+			if (userAccountCount >= accountCap) throw new BizError(t('accountLimit'), 403);
+		}
+
 		if (userRow.email !== c.env.admin) {
-
-			if (roleRow.accountCount > 0) {
-				const userAccountCount = await accountService.countUserAccount(c, userId)
-				if(userAccountCount >= roleRow.accountCount) throw new BizError(t('accountLimit'), 403);
-			}
-
 			if(!roleService.hasAvailDomainPerm(roleRow.availDomain, email)) {
 				throw new BizError(t('noDomainPermAdd'),403)
 			}
-
 		}
 
 		let addVerifyOpen = false

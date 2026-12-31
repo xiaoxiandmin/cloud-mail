@@ -93,7 +93,7 @@
                   <div class="email-text">
                     <span class="email-subject" :style="(readState(item) === EmailUnreadEnum.UNREAD && showUnread)  ? 'font-weight: bold' : ''">
                       <div class="unread" v-if="!isMobile && (readState(item) === EmailUnreadEnum.UNREAD && showUnread) "/>
-                      <span v-if="item.code" class="code-tag" @click.stop="copyCode(item.code)">[{{ t('codeLabel') }}{{ item.code }}]</span>
+                      <span v-if="displayCode(item)" class="code-tag" :title="t('copyCode')" @click.stop="copyCode(displayCode(item))">[{{ t('codeLabel') }}{{ displayCode(item) }}]</span>
                       <span class="subject-text">
                         <slot name="subject" :email="item" >
                           <span v-html="item.subjectHtml"></span>
@@ -256,7 +256,7 @@
               </div>
             </template>
           </el-dropdown-item>
-          <el-dropdown-item v-if="rightClickEmail.code" @click="copyCode(rightClickEmail.code)" >
+          <el-dropdown-item v-if="displayCode(rightClickEmail)" @click="copyCode(displayCode(rightClickEmail))" >
             <template #default>
               <div class="right-dropdown-item">
                 <Icon icon="fluent-color:clipboard-24" width="20" height="20" />
@@ -288,6 +288,7 @@ import {fromNow} from "@/utils/day.js";
 import {useI18n} from "vue-i18n";
 import {EmailUnreadEnum} from "@/enums/email-enum.js";
 import {hasPerm} from '@/perm/perm.js'
+import {mailVerificationCode} from '@/utils/verification-code.js'
 import { UseVirtualList } from '@vueuse/components'
 import { useEventListener, useScroll } from '@vueuse/core'
 
@@ -716,6 +717,11 @@ function deleteMessages(ids, confirmKey) {
 
 function handleSearch(type, value) {
   emit('right-search', type, value);
+}
+
+// AI 已识别的验证码优先，没有时正则从标题/摘要兜底提取。
+function displayCode(mail) {
+  return mailVerificationCode(mail)
 }
 
 async function copyCode(code) {
