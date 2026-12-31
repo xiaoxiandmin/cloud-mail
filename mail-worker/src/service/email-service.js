@@ -15,6 +15,8 @@ import { imageTags, renderTags } from '../utils/html-tags';
 import userService from './user-service';
 import roleService from './role-service';
 import userLimitService from './user-limit-service';
+import turnstileService from './turnstile-service';
+import { verifySendTurnstile } from './send-verify.js';
 import user from '../entity/user';
 import starService from './star-service';
 import dayjs from 'dayjs';
@@ -447,7 +449,7 @@ const emailService = {
 		ccEmail.forEach(address => takenAddress.add(address.toLowerCase()));
 		bccEmail = bccEmail.filter(address => !takenAddress.has(address.toLowerCase()));
 
-		const { resendTokens, r2Domain, send, domainList } = await settingService.query(c);
+		const { resendTokens, r2Domain, send, domainList, siteKey, secretKey } = await settingService.query(c);
 
 		// 引用正文里的 /proxy?url= 还原成原始外链再发。
 		content = proxyService.restoreHtml(content);
@@ -458,10 +460,19 @@ const emailService = {
 			throw new BizError(t('disabledSend'), 403);
 		}
 
-		// 管理员按用户关闭发送时拦截（未设置则跟随全局与角色）。
+		const userRow = await userService.selectById(c, userId);
+
+		// 管理员按用户关闭发送、或每日发送封数达上限时拦截（未设置则跟随全局与角色）。
 		await userLimitService.assertSendAllowed(c, userId);
 
-		const userRow = await userService.selectById(c, userId);
+		// 发件人机验证：已配置 Turnstile 时普通用户必须验证，管理员豁免，未配置不拦截。
+		await verifySendTurnstile(c, {
+			isAdmin: userRow.email === c.env.admin,
+			token: params.turnstileToken,
+			siteKey,
+			secretKey,
+			verifyFn: (ctx, token) => turnstileService.verify(ctx, token),
+		});
 		const roleRow = await roleService.selectById(c, userRow.type);
 
 		// 分开发送不带抄送和密送。

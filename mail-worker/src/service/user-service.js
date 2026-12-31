@@ -127,6 +127,12 @@ const userService = {
 
 		try {
 			const [[created]] = await db.batch(statements);
+			// 新用户默认每日发送 0 封、不能再添加邮箱（初始邮箱保留），管理员可调高。
+			// 覆盖公开注册、OAuth 首次建号与管理员手动创建；管理员本人不套用
+			// （initAdmin 走独立路径，本就不经过这里）。
+			if (params.email !== c.env.admin) {
+				await userLimitService.applyNewUserDefault(c, created.userId);
+			}
 			return created.userId;
 		} catch (error) {
 			if (binding && error.message?.includes('NOT NULL constraint failed: account.user_id')) {
@@ -266,6 +272,7 @@ const userService = {
 		const delSendMap = Object.fromEntries(delSendCounts.map(item => [item.userId, item.count]));
 		const delAccountMap = Object.fromEntries(delAccountCounts.map(item => [item.userId, item.count]));
 		const limitMap = await userLimitService.getMany(c, userIds);
+		const todaySendMap = await userLimitService.todaySentCounts(c, userIds);
 
 		for (const user of list) {
 
@@ -298,7 +305,8 @@ const userService = {
 			}
 
 			user.sendAction = sendAction;
-			user.limit = limitMap[userId] || { sendEnabled: null, accountLimit: null };
+			user.limit = limitMap[userId] || { sendEnabled: null, accountLimit: null, sendDailyLimit: null };
+			user.todaySendCount = todaySendMap[userId] || 0;
 		}
 
 		return { list, total };

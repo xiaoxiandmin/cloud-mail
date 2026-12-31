@@ -105,6 +105,9 @@
         </div>
         <el-input v-model="form.subject" :placeholder="t('subject')" size="large"  @focus="hideEmptyCcBcc" style="padding-bottom: 4px" />
         <tinyEditor :def-value="defValue" ref="editor" @change="change" @focus="focusChange" />
+        <div v-if="sendVerifyShow" class="send-turnstile">
+          <div ref="turnstileContainer" :key="turnstileContainerKey"></div>
+        </div>
         <div class="button-item">
           <div class="att-add" @click="chooseFile">
             <Icon icon="iconamoon:attachment-fill" width="24" height="24"/>
@@ -164,7 +167,7 @@
 </template>
 <script setup>
 import tinyEditor from '@/components/tiny-editor/index.vue'
-import {h, nextTick, onMounted, onUnmounted, reactive, ref, toRaw, computed} from "vue";
+import {h, nextTick, onMounted, onUnmounted, reactive, ref, toRaw, computed, watch} from "vue";
 import {Icon} from "@iconify/vue";
 import {useUserStore} from "@/store/user.js";
 import {emailSend} from "@/request/email.js";
@@ -186,6 +189,7 @@ import dayjs from "dayjs";
 import {useI18n} from "vue-i18n";
 import router from "@/router/index.js";
 import {ElMessageBox} from "element-plus";
+import {reloadTurnstileScript} from "@/utils/turnstile-script.js";
 
 defineExpose({
   open,
@@ -262,6 +266,59 @@ const separateSendLabel = computed(() => {
 const sendButtonLabel = computed(() => {
   if (form.manyType === 'divide') return separateSendLabel.value
   return togetherSendLabel.value
+})
+
+// 发件人机验证：已配置 Turnstile 且非管理员时显示，发送请求带 token，后端校验。
+const turnstileContainer = ref(null)
+const turnstileContainerKey = ref(0)
+let turnstileId = null
+let turnstileToken = ''
+const sendVerifyShow = computed(() => Boolean(settingStore.settings.siteKey) && userStore.user.type !== 0)
+
+function renderSendTurnstile(api) {
+  if (!turnstileContainer.value) return
+  turnstileId = api.render(turnstileContainer.value, {
+    sitekey: settingStore.settings.siteKey,
+    size: 'flexible',
+    callback: (token) => { turnstileToken = token },
+    'expired-callback': () => { turnstileToken = '' },
+    'error-callback': () => { turnstileToken = ''; return true }
+  })
+}
+
+async function initSendTurnstile() {
+  if (!sendVerifyShow.value) return
+  turnstileToken = ''
+  await nextTick()
+  try {
+    if (turnstileId !== null && window.turnstile) {
+      window.turnstile.reset(turnstileId)
+    } else if (window.turnstile?.render) {
+      renderSendTurnstile(window.turnstile)
+    } else {
+      renderSendTurnstile(await reloadTurnstileScript())
+    }
+  } catch (error) {
+    turnstileId = null
+    turnstileContainerKey.value++
+    await nextTick()
+    try {
+      renderSendTurnstile(await reloadTurnstileScript())
+    } catch {
+      console.warn('Turnstile load failed', error)
+    }
+  }
+}
+
+function resetSendTurnstile() {
+  turnstileToken = ''
+  if (turnstileId !== null) {
+    try { window.turnstile?.reset(turnstileId) } catch { turnstileId = null }
+  }
+}
+
+watch(show, (visible) => {
+  if (visible) initSendTurnstile()
 })
 
 function clearCcBcc() {
@@ -509,6 +566,17 @@ async function sendEmail() {
     return
   }
 
+  if (sendVerifyShow.value && !turnstileToken) {
+    ElMessage({
+      message: t('sendVerifyRequired'),
+      type: 'error',
+      plain: true,
+    })
+    initSendTurnstile()
+    return
+  }
+  form.turnstileToken = turnstileToken
+
   percentMessage = ElMessage({
     message: () => h(sendPercent, {value: percent.value, desc: t('sending')}),
     dangerouslyUseHTMLString: true,
@@ -573,6 +641,7 @@ async function sendEmail() {
     percentMessage.close()
     percent.value = 0
     sending = false
+    resetSendTurnstile()
   })
 }
 
@@ -811,6 +880,7 @@ function close() {
 .write-select .el-select-dropdown {
   min-width: 0 !important;
 }
+.send-turnstile { padding: 4px 0; }
 </style>
 <style scoped lang="scss">
 .send {

@@ -186,6 +186,17 @@
           <span></span>
           <el-input-number v-model="limitForm.accountLimit" :min="0" :max="100000" :step="1" style="width: 170px"/>
         </div>
+        <div class="limit-row">
+          <span>{{ $t('userLimitSendDaily') }}</span>
+          <el-select v-model="limitForm.dailyMode" style="width: 170px">
+            <el-option :label="$t('unlimited')" value="unlimited"/>
+            <el-option :label="$t('customLimit')" value="custom"/>
+          </el-select>
+        </div>
+        <div class="limit-row" v-if="limitForm.dailyMode === 'custom'">
+          <span>{{ $t('userLimitTodaySent', {count: limitForm.todaySendCount}) }}</span>
+          <el-input-number v-model="limitForm.sendDailyLimit" :min="0" :max="100000" :step="1" style="width: 170px"/>
+        </div>
         <el-button class="btn" :loading="settingLoading" type="primary" @click="setLimit"
         >{{ $t('save') }}
         </el-button>
@@ -524,7 +535,7 @@ const accountShow = ref(false)
 const addLoading = ref(false);
 const setTypeShow = ref(false)
 const setLimitShow = ref(false)
-const limitForm = reactive({userId: 0, sendMode: 'follow', accountMode: 'follow', accountLimit: 0})
+const limitForm = reactive({userId: 0, sendMode: 'follow', accountMode: 'follow', accountLimit: 0, dailyMode: 'unlimited', sendDailyLimit: 0, todaySendCount: 0})
 const setPwdShow = ref(false)
 const pagerCount = ref(10)
 const settingLoading = ref(false)
@@ -1046,6 +1057,14 @@ function openSetLimit(user) {
     limitForm.accountMode = 'custom'
     limitForm.accountLimit = limit.accountLimit
   }
+  if (typeof limit.sendDailyLimit === 'number' && limit.sendDailyLimit >= 0) {
+    limitForm.dailyMode = 'custom'
+    limitForm.sendDailyLimit = limit.sendDailyLimit
+  } else {
+    limitForm.dailyMode = 'unlimited'
+    limitForm.sendDailyLimit = 0
+  }
+  limitForm.todaySendCount = user.todaySendCount || 0
   setLimitShow.value = true
 }
 
@@ -1056,11 +1075,13 @@ function setLimit() {
     sendEnabled: limitForm.sendMode === 'follow' ? null : limitForm.sendMode === 'allow',
     accountLimit: limitForm.accountMode === 'follow' ? null
       : limitForm.accountMode === 'unlimited' ? -1
-      : Math.max(0, Math.floor(limitForm.accountLimit || 0))
+      : Math.max(0, Math.floor(limitForm.accountLimit || 0)),
+    sendDailyLimit: limitForm.dailyMode === 'unlimited' ? null
+      : Math.max(0, Math.floor(limitForm.sendDailyLimit || 0))
   }
   settingLoading.value = true
   userSetLimit(params).then(data => {
-    chooseUser.limit = {sendEnabled: data.sendEnabled, accountLimit: data.accountLimit}
+    chooseUser.limit = {sendEnabled: data.sendEnabled, accountLimit: data.accountLimit, sendDailyLimit: data.sendDailyLimit}
     setLimitShow.value = false
     ElMessage({message: t('saveSuccessMsg'), type: "success", plain: true})
   }).finally(() => {
